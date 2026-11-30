@@ -9,6 +9,9 @@ export function createHud() {
   const breathWrapEl = document.getElementById('breath-wrap');
   const breathFillEl = document.getElementById('breath-fill');
   const statusBannerEl = document.getElementById('status-banner');
+  const progMemEl = document.getElementById('prog-memories');
+  const progGreenEl = document.getElementById('prog-greenhouse');
+  const progChapelEl = document.getElementById('prog-chapel');
 
   const ITEM_NAMES = {
     brass_key: 'Brass Key',
@@ -33,9 +36,21 @@ export function createHud() {
         promptEl.style.display = 'none';
       }
     },
-    update({ me, partner }) {
+    update({ me, partner, puzzles }) {
       if (!me) return;
-      if (areaEl) areaEl.textContent = me.area || 'Mansion';
+      if (areaEl) areaEl.textContent = `📍 ${me.area || 'Mansion'}`;
+      if (puzzles) {
+        const memCount = (puzzles.memoriesCollected || []).length;
+        if (progMemEl) progMemEl.textContent = `♥ Memories: ${memCount} / 4`;
+        if (progGreenEl) {
+          progGreenEl.textContent = `${puzzles.greenhouseUnlocked ? '☑' : '☐'} Greenhouse Plates`;
+          progGreenEl.style.color = puzzles.greenhouseUnlocked ? '#6ee7b7' : '#cbd5e1';
+        }
+        if (progChapelEl) {
+          progChapelEl.textContent = `${puzzles.chapelUnlocked ? '☑' : '☐'} Chapel Code`;
+          progChapelEl.style.color = puzzles.chapelUnlocked ? '#6ee7b7' : '#cbd5e1';
+        }
+      }
       if (fearFillEl) fearFillEl.style.width = `${me.fear}%`;
       if (batteryFillEl) batteryFillEl.style.width = `${me.lanternBattery}%`;
       if (breathWrapEl && breathFillEl) {

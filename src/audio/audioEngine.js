@@ -30,6 +30,12 @@ export class AudioEngine {
       this.sfxGain = this.ctx.createGain();
       this.sfxGain.gain.value = 0.85;
       this.sfxGain.connect(this.masterGain);
+
+      // Pre-build reusable 1.5s white noise buffer for organic footsteps, thunder & whispers
+      const len = Math.floor(this.ctx.sampleRate * 1.5);
+      this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -101,14 +107,38 @@ export class AudioEngine {
     osc.stop(now + duration);
   }
 
+  playNoiseAt({ filterFreq = 600, filterType = 'bandpass', duration = 0.12, gain = 0.1, pos = null }) {
+    if (!this.ctx || !this.unlocked || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq, now);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gain, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(pos ? this.createSpatialNode(pos.x, pos.y ?? 1.2, pos.z) : this.sfxGain);
+    src.start(now);
+    src.stop(now + duration);
+  }
+
   playFootstep(pos, { surface = 'wood', loud = false } = {}) {
     const baseFreq = surface === 'stone' ? 140 : 88;
     this.playToneAt({
       freq: baseFreq + Math.random() * 16,
       slideTo: 32,
-      duration: 0.09,
+      duration: 0.08,
       type: surface === 'stone' ? 'square' : 'triangle',
-      gain: loud ? 0.16 : 0.07,
+      gain: loud ? 0.14 : 0.06,
+      pos,
+    });
+    this.playNoiseAt({
+      filterFreq: surface === 'stone' ? 1200 : 480,
+      duration: 0.07,
+      gain: loud ? 0.12 : 0.05,
       pos,
     });
   }

@@ -43,11 +43,13 @@ function createPlayerState(slotIndex, name, socketId) {
     x: spawn.x,
     y: 0,
     z: spawn.z,
+    vx: 0,
+    vz: 0,
     yaw: slotIndex === 0 ? -Math.PI / 2 : Math.PI / 2,
     pitch: 0,
     crouch: false,
     sprinting: false,
-    lanternOn: slotIndex === 0,
+    lanternOn: true,
     lanternBattery: 100,
     hidden: false,
     breath: 100,
@@ -367,20 +369,26 @@ export class RoomManager {
         const rightX = cos;
         const rightZ = -sin;
 
-        let vx = fwdX * inp.forward + rightX * inp.strafe;
-        let vz = fwdZ * inp.forward + rightZ * inp.strafe;
-        const len = Math.hypot(vx, vz);
+        let targetVx = fwdX * inp.forward + rightX * inp.strafe;
+        let targetVz = fwdZ * inp.forward + rightZ * inp.strafe;
+        const len = Math.hypot(targetVx, targetVz);
         if (len > 1) {
-          vx /= len;
-          vz /= len;
+          targetVx /= len;
+          targetVz /= len;
         }
+        targetVx *= speed;
+        targetVz *= speed;
 
-        const nx = p.x + vx * speed * dt;
-        const nz = p.z + vz * speed * dt;
-        if (canStandAt(nx, p.z, room.openDoors)) p.x = nx;
-        if (canStandAt(p.x, nz, room.openDoors)) p.z = nz;
+        const accel = Math.min(1, dt * 14);
+        p.vx += (targetVx - p.vx) * accel;
+        p.vz += (targetVz - p.vz) * accel;
 
-        if (p.sprinting && len > 0.2) {
+        const nx = p.x + p.vx * dt;
+        const nz = p.z + p.vz * dt;
+        if (canStandAt(nx, p.z, room.openDoors)) p.x = nx; else p.vx = 0;
+        if (canStandAt(p.x, nz, room.openDoors)) p.z = nz; else p.vz = 0;
+
+        if (p.sprinting && Math.hypot(p.vx, p.vz) > 1.0) {
           alertGhostNoise(room.ghost, p.x, p.z, 1.0, room.difficulty);
         }
       } else {
