@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: hold-my-hand-server
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server/index.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: CORS_ORIGIN
+        value: "*"

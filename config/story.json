@@ -1,0 +1,67 @@
+{
+  "gameTitle": "Hold My Hand in the Dark",
+  "subtitle": "Where love is the only way out",
+  "defaultPlayers": {
+    "player1": "Shafiq",
+    "player2": "Afreen"
+  },
+  "ghost": {
+    "name": "The Waiting One",
+    "lore": "Long ago, a bride was separated from her beloved on the night of their vows. Now she haunts these halls, hunting any couple who dares walk together."
+  },
+  "memoryFragments": [
+    {
+      "id": "first_message",
+      "area": "Bedroom Wing",
+      "title": "The First Message",
+      "text": "A simple 'hello' across miles of distance—the spark that turned two strangers into home."
+    },
+    {
+      "id": "first_call",
+      "area": "Library",
+      "title": "The First Call",
+      "text": "Hours felt like minutes. Even through static and late nights, your voice felt like safety."
+    },
+    {
+      "id": "first_gift",
+      "area": "Kitchen & Basement",
+      "title": "The First Gift",
+      "text": "Small things carried across oceans, proving distance could never measure care."
+    },
+    {
+      "id": "anniversary",
+      "area": "Garden Greenhouse",
+      "title": "One-Year Anniversary",
+      "text": "365 days of choosing each other—no matter the time zones, no matter the dark."
+    }
+  ],
+  "notes": [
+    {
+      "id": "note_1",
+      "area": "Bedroom Wing",
+      "title": "Torn Diary Page",
+      "text": "She listens for hurried footsteps. Walk softly, or hold your breath in the dark."
+    },
+    {
+      "id": "note_2",
+      "area": "Chapel",
+      "title": "Unfinished Vows",
+      "text": "Only two hands together can open what sorrow locked away."
+    }
+  ],
+  "whispers": [
+    "Why do you still hold on across the distance?",
+    "I waited at the altar... no one came for me.",
+    "Let go of each other...",
+    "Dawn will never reach you here."
+  ],
+  "endingLoveLetter": {
+    "heading": "For Afreen, at Dawn",
+    "paragraphs": [
+      "Even in the darkest house, across any distance, your hand is the only light I ever needed.",
+      "Thank you for every call, every laugh, and every quiet moment we share—miles apart, yet always together.",
+      "No ghost, no distance, and no dark can ever keep us apart."
+    ],
+    "signOff": "Forever yours, Shafiq"
+  }
+}

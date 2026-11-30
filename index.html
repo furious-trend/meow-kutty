@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Hold My Hand in the Dark</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100%; height: 100%; overflow: hidden;
+        background: #07060b; color: #f1e8ef;
+        font-family: 'Georgia', 'Segoe UI', serif;
+        touch-action: none; user-select: none;
+      }
+      #lobby-screen {
+        position: fixed; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 16px; padding: 20px;
+        background: radial-gradient(circle at 50% 35%, #23121d 0%, #07060b 75%);
+        z-index: 30;
+      }
+      .candle {
+        width: 16px; height: 38px; background: linear-gradient(#f5ebd6, #b89f7d);
+        border-radius: 4px; position: relative;
+      }
+      .candle::before {
+        content: ''; position: absolute; left: 50%; top: -16px; width: 11px; height: 18px;
+        transform: translateX(-50%); border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+        background: radial-gradient(circle, #fffbeb 20%, #fbbf24 60%, #ea580c 100%);
+        box-shadow: 0 0 24px 8px rgba(251, 191, 36, 0.45);
+        animation: flicker 1.6s infinite alternate ease-in-out;
+      }
+      @keyframes flicker {
+        0% { transform: translateX(-50%) scale(1); opacity: 0.95; }
+        50% { transform: translateX(-48%) scale(1.08, 0.94); opacity: 1; }
+        100% { transform: translateX(-52%) scale(0.95, 1.05); opacity: 0.88; }
+      }
+      h1 { font-size: clamp(24px, 4.5vw, 42px); color: #fbcfe8; text-shadow: 0 0 24px rgba(244, 114, 182, 0.35); text-align: center; }
+      .subtitle { color: #cbd5e1; font-style: italic; font-size: 14px; }
+      .card {
+        width: min(420px, 92vw); background: rgba(18, 13, 22, 0.88);
+        border: 1px solid rgba(244, 114, 182, 0.28); border-radius: 14px;
+        padding: 18px; display: flex; flex-direction: column; gap: 10px;
+      }
+      input, select, button {
+        font-family: system-ui, sans-serif; font-size: 15px; padding: 10px 12px;
+        border-radius: 8px; border: 1px solid rgba(255,255,255,0.16);
+        background: #120d17; color: #f8fafc;
+      }
+      button { background: #9d174d; border-color: #db2777; font-weight: 700; cursor: pointer; }
+      button:hover { background: #be185d; }
+      .row { display: flex; gap: 8px; }
+      .row > * { flex: 1; }
+      .badge { font-family: system-ui, sans-serif; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+      .badge.ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+      .badge.warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+      .code-box {
+        display: flex; align-items: center; justify-content: space-between;
+        background: #0b0810; padding: 10px 14px; border-radius: 8px; border: 1px dashed #f472b6;
+      }
+      #room-code-display { font-family: monospace; font-size: 26px; letter-spacing: 6px; color: #f9a8d4; font-weight: 800; }
+      .player-slot {
+        display: flex; justify-content: space-between; padding: 8px 10px;
+        background: rgba(255,255,255,0.04); border-radius: 6px; font-family: system-ui, sans-serif;
+      }
+      .heart.on { color: #f472b6; font-weight: 700; }
+      .muted { color: #94a3b8; }
+      .ready-active { background: #059669; border-color: #34d399; }
+      #lobby-error { color: #fb7185; font-family: system-ui, sans-serif; font-size: 13px; min-height: 18px; }
+
+      #game-screen { position: fixed; inset: 0; display: none; }
+      #game-canvas { width: 100%; height: 100%; display: block; }
+      #crosshair {
+        position: fixed; left: 50%; top: 50%; width: 7px; height: 7px;
+        transform: translate(-50%, -50%); border-radius: 50%;
+        border: 2px solid rgba(255,255,255,0.75); pointer-events: none;
+      }
+      #hud-overlay {
+        position: fixed; inset: 0; pointer-events: none; padding: 14px 18px;
+        display: flex; flex-direction: column; justify-content: space-between;
+        font-family: system-ui, sans-serif;
+      }
+      .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+      .hud-box {
+        background: rgba(10, 8, 14, 0.72); padding: 8px 12px; border-radius: 8px;
+        border: 1px solid rgba(244, 114, 182, 0.25); font-size: 13px;
+      }
+      .bar-wrap { width: 120px; height: 7px; background: rgba(255,255,255,0.14); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+      #fear-fill { height: 100%; width: 0%; background: #f43f5e; transition: width 0.2s; }
+      #battery-fill { height: 100%; width: 100%; background: #fbbf24; transition: width 0.2s; }
+      #hud-prompt {
+        position: fixed; left: 50%; top: 58%; transform: translateX(-50%);
+        background: rgba(8, 6, 12, 0.85); padding: 6px 14px; border-radius: 6px;
+        border: 1px solid rgba(253, 224, 71, 0.4); color: #fde047; font-size: 14px;
+        font-family: system-ui, sans-serif; display: none; pointer-events: none;
+      }
+      #disconnect-overlay {
+        position: fixed; inset: 0; background: rgba(5, 4, 8, 0.88);
+        display: none; flex-direction: column; align-items: center; justify-content: center;
+        gap: 10px; font-family: system-ui, sans-serif; z-index: 25;
+      }
+
+      /* Mobile Touch Controls */
+      #mobile-controls { position: fixed; inset: 0; display: none; pointer-events: none; z-index: 15; }
+      #joy-zone {
+        position: fixed; left: 22px; bottom: 24px; width: 120px; height: 120px;
+        border-radius: 50%; background: rgba(255,255,255,0.08);
+        border: 2px solid rgba(244,114,182,0.35); pointer-events: auto;
+      }
+      #joy-knob {
+        position: absolute; left: 50%; top: 50%; width: 48px; height: 48px;
+        transform: translate(-50%, -50%); border-radius: 50%;
+        background: rgba(244, 114, 182, 0.55);
+      }
+      #look-zone {
+        position: fixed; right: 0; top: 0; width: 55%; height: 65%;
+        pointer-events: auto;
+      }
+      .mobile-btns {
+        position: fixed; right: 18px; bottom: 20px; display: grid;
+        grid-template-columns: repeat(3, 64px); gap: 8px; pointer-events: auto;
+      }
+      .m-btn {
+        height: 52px; border-radius: 10px; font-size: 11px; font-weight: 700;
+        background: rgba(18, 13, 22, 0.78); border: 1px solid rgba(244,114,182,0.45);
+        color: #f8fafc; padding: 4px;
+      }
+      .m-btn.active { background: #be185d; border-color: #f472b6; }
+      #audio-unlock-overlay {
+        position: fixed; inset: 0; background: rgba(7, 5, 11, 0.92);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 14px; z-index: 28; text-align: center; padding: 24px;
+      }
+      .voice-controls { display: flex; gap: 6px; margin-top: 6px; pointer-events: auto; flex-wrap: wrap; }
+      .mini-btn {
+        font-size: 11px; padding: 4px 8px; border-radius: 6px;
+        background: rgba(255,255,255,0.1); border: 1px solid rgba(244,114,182,0.35);
+      }
+      #subtitle-box, #ping-toast {
+        position: fixed; left: 50%; transform: translateX(-50%);
+        background: rgba(8, 6, 12, 0.85); padding: 7px 14px; border-radius: 8px;
+        font-size: 14px; display: none; pointer-events: none;
+      }
+      #subtitle-box { bottom: 72px; color: #f9a8d4; font-style: italic; }
+      #ping-toast { top: 72px; color: #fde68a; border: 1px solid rgba(253,230,138,0.4); }
+      .modal-backdrop {
+        position: fixed; inset: 0; background: rgba(7, 5, 11, 0.88);
+        display: none; align-items: center; justify-content: center; padding: 24px; z-index: 35;
+      }
+      .modal-card {
+        width: min(480px, 92vw); background: #16101c; border: 1px solid rgba(244,114,182,0.45);
+        border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px; text-align: center;
+      }
+      #ending-screen {
+        position: fixed; inset: 0; display: none; flex-direction: column; align-items: center;
+        justify-content: center; text-align: center; padding: 28px; z-index: 40; gap: 14px;
+        background: radial-gradient(circle at 50% 25%, #fed7aa 0%, #fda4af 35%, #1e1b4b 100%);
+        color: #1e1b2e;
+      }
+      #ending-screen .letter-card {
+        width: min(560px, 94vw); background: rgba(255, 251, 245, 0.92);
+        padding: 26px; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+        display: flex; flex-direction: column; gap: 12px;
+      }
+      #fear-vignette {
+        position: fixed; inset: 0; pointer-events: none; z-index: 5;
+        background: radial-gradient(circle, transparent 55%, rgba(160, 12, 32, 0) 100%);
+      }
+      #film-grain {
+        position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0.05;
+        background-image: repeating-radial-gradient(circle at 0 0, #fff 0, #000 2px);
+      }
+      #loading-screen {
+        position: fixed; inset: 0; background: #07050b; z-index: 45;
+        display: none; flex-direction: column; align-items: center; justify-content: center;
+        gap: 14px; text-align: center; padding: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="lobby-screen">
+      <div class="candle"></div>
+      <h1 id="game-title">Hold My Hand in the Dark</h1>
+      <div class="subtitle" id="game-subtitle">Where love is the only way out</div>
+      <span id="conn-badge" class="badge warn">Connecting to server...</span>
+
+      <div id="setup-panel" class="card">
+        <label for="player-name">Your Name</label>
+        <input id="player-name" type="text" maxlength="20" placeholder="Shafiq or Afreen" />
+        <label for="difficulty-select">Ghost Difficulty</label>
+        <select id="difficulty-select">
+          <option value="normal">Normal (Fair & Atmospheric)</option>
+          <option value="hard">Hard (Sharper Hearing)</option>
+          <option value="nightmare">Nightmare (Relentless)</option>
+        </select>
+        <button id="create-room-btn">Create Room (Get 4-Letter Code)</button>
+        <div class="row">
+          <input id="room-code-input" type="text" maxlength="4" placeholder="CODE" style="text-transform:uppercase;text-align:center;letter-spacing:4px;" />
+          <button id="join-room-btn">Join Room</button>
+        </div>
+        <div id="lobby-error"></div>
+      </div>
+
+      <div id="room-panel" class="card" style="display:none;">
+        <div class="code-box">
+          <span>Room Code: <strong id="room-code-display">----</strong></span>
+          <button id="copy-code-btn" style="padding:6px 12px;font-size:13px;">Copy</button>
+        </div>
+        <div id="lobby-players"></div>
+        <button id="ready-btn">♡ Ready Up</button>
+      </div>
+    </div>
+
+    <div id="game-screen">
+      <canvas id="game-canvas"></canvas>
+      <div id="fear-vignette"></div>
+      <div id="film-grain"></div>
+      <div id="crosshair"></div>
+      <div id="hud-prompt"></div>
+      <div id="subtitle-box"></div>
+      <div id="ping-toast"></div>
+      <div id="hud-overlay">
+        <div class="hud-top">
+          <div class="hud-box">
+            <div id="hud-area">Bedroom Wing</div>
+            <div id="partner-dist" class="muted">Partner: --</div>
+            <div id="voice-status" class="muted" style="font-size:11px;margin-top:2px;">Voice: Not Started</div>
+            <div class="voice-controls">
+              <button class="mini-btn" id="mute-btn">Mic: On</button>
+              <button class="mini-btn" id="ptt-btn">PTT: Off</button>
+              <button class="mini-btn ping-btn" data-ping="Come here!">Come</button>
+              <button class="mini-btn ping-btn" data-ping="Hide!">Hide!</button>
+              <button class="mini-btn ping-btn" data-ping="❤️">❤️</button>
+              <button class="mini-btn" id="pause-btn">⚙ Settings</button>
+            </div>
+          </div>
+          <div class="hud-box">
+            <div>Fear</div>
+            <div class="bar-wrap"><div id="fear-fill"></div></div>
+            <div style="margin-top:6px;">Lantern</div>
+            <div class="bar-wrap"><div id="battery-fill"></div></div>
+            <div id="breath-wrap" style="display:none;margin-top:6px;">
+              <div>Breath (Hold Space)</div>
+              <div class="bar-wrap"><div id="breath-fill" style="height:100%;width:100%;background:#38bdf8;"></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="status-banner" style="display:none;align-self:center;background:rgba(153,27,27,0.88);padding:8px 16px;border-radius:8px;font-weight:700;font-size:14px;"></div>
+        <div class="hud-top">
+          <div class="hud-box" id="hud-item">Item: Empty</div>
+          <div class="hud-box" id="lock-hint">Click to look | WASD: Move | Shift: Sprint | C: Crouch | E: Interact | F: Lantern | Q: Give | V: PTT | Space: Hold Hands</div>
+        </div>
+      </div>
+
+      <div id="audio-unlock-overlay">
+        <h2>Tap to Enter the Dark</h2>
+        <p class="muted" style="max-width:420px;">Enables 3D spatial horror audio &amp; built-in partner voice chat.</p>
+        <button id="audio-unlock-btn">TAP TO START AUDIO</button>
+      </div>
+
+      <div id="mobile-controls">
+        <div id="joy-zone"><div id="joy-knob"></div></div>
+        <div id="look-zone"></div>
+        <div class="mobile-btns">
+          <button class="m-btn" id="mb-interact">Interact</button>
+          <button class="m-btn" id="mb-lantern">Lantern</button>
+          <button class="m-btn" id="mb-hand">Hold Hand</button>
+          <button class="m-btn" id="mb-sprint">Sprint</button>
+          <button class="m-btn" id="mb-crouch">Crouch</button>
+          <button class="m-btn" id="mb-handoff">Give Item</button>
+          <button class="m-btn" id="mb-revive">Revive</button>
+        </div>
+      </div>
+
+      <div id="disconnect-overlay">
+        <h2>Partner Disconnected</h2>
+        <p class="muted">Waiting for your partner to reconnect...</p>
+      </div>
+
+      <div id="story-modal" class="modal-backdrop">
+        <div class="modal-card">
+          <div id="modal-sub" class="muted" style="font-size:12px;text-transform:uppercase;"></div>
+          <h2 id="modal-title" style="color:#fbcfe8;"></h2>
+          <p id="modal-body" style="line-height:1.6;color:#e2e8f0;"></p>
+          <button id="modal-close-btn">Continue</button>
+        </div>
+      </div>
+
+      <div id="keypad-modal" class="modal-backdrop">
+        <div class="modal-card">
+          <h2 style="color:#38bdf8;">Chapel Code Lock</h2>
+          <p class="muted">Enter the 4-digit code revealed by the Lantern in the Library.</p>
+          <input id="keypad-input" type="text" maxlength="4" placeholder="----" style="text-align:center;font-size:24px;letter-spacing:8px;" />
+          <div id="keypad-err" style="color:#fb7185;font-size:13px;min-height:16px;"></div>
+          <div class="row">
+            <button id="keypad-cancel" style="background:#334155;border-color:#475569;">Cancel</button>
+            <button id="keypad-submit">Unlock</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ending-screen">
+        <div class="letter-card">
+          <h2 id="ending-heading" style="color:#9d174d;"></h2>
+          <div id="ending-body" style="line-height:1.65;font-size:16px;display:flex;flex-direction:column;gap:10px;"></div>
+          <p id="ending-sign" style="font-weight:700;font-style:italic;color:#831843;margin-top:6px;"></p>
+        </div>
+      </div>
+
+      <div id="pause-modal" class="modal-backdrop">
+        <div class="modal-card" style="text-align:left;">
+          <h2 style="color:#fbcfe8;text-align:center;">Pause &amp; Settings</h2>
+          <label>Master Volume <input id="set-volume" type="range" min="0" max="100" style="width:100%;" /></label>
+          <label>Look Sensitivity <input id="set-sens" type="range" min="20" max="100" style="width:100%;" /></label>
+          <label>Scare Intensity <input id="set-scare" type="range" min="20" max="100" style="width:100%;" /></label>
+          <label>Graphics Quality
+            <select id="set-quality" style="width:100%;">
+              <option value="low">Low (Best for Android 30+ FPS)</option>
+              <option value="med">Medium</option>
+              <option value="high">High (Shadows + Full Dust)</option>
+            </select>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;"><input id="set-subtitles" type="checkbox" style="width:auto;" /> Show Whisper Subtitles</label>
+          <button id="resume-btn">Resume Game</button>
+        </div>
+      </div>
+
+      <div id="loading-screen">
+        <div class="candle"></div>
+        <h2 style="color:#fbcfe8;">Entering the Mansion...</h2>
+        <p id="loading-tip" class="muted" style="max-width:440px;"></p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
